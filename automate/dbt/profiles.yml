@@ -5,6 +5,8 @@ default:
       type: snowflake
       threads: 16
       client_session_keep_alive: true
+      # Reports sessions to Snowflake as Datacoves. Read by dbt 2; ignored by dbt 1.x.
+      application_name: "{{ env_var('DATACOVES__DB_APP_NAME', 'datacoves') }}"
 
       account: "{{ env_var('DATACOVES__MAIN__ACCOUNT') }}"
       database: "{{ env_var('DATACOVES__MAIN__DATABASE') }}"
