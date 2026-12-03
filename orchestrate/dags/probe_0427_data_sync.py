@@ -12,6 +12,9 @@ from orchestrate.utils import datacoves_utils
 
 
 class ProbeDataSyncOperator(DatacovesDataSyncOperatorSnowflake):
+    # template_fields renders it even when the operator is built from connection_id
+    service_connection_name = ""
+
     def pre_execute(self, context):
         url = os.environ["AIRFLOW__DATABASE__SQL_ALCHEMY_CONN"]
         if url.startswith("postgresql://"):
