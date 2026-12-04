@@ -2,6 +2,7 @@
 # /// script
 # dependencies = [
 #   "dlt[snowflake, parquet]==1.9.0",
+#   "setuptools<82",
 #   "enlighten~=1.12.4",
 #   "psutil~=6.0.0",
 #   "pandas==2.2.2",

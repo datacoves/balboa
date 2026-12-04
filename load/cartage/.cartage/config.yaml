@@ -1,0 +1,43 @@
+# Cartage versions of the load/dlt examples: same sources, same Snowflake datasets.
+project: balboa_load
+# dev_duckdb: a local DuckDB file, no Snowflake needed; dev_snowflake: Snowflake with your own credentials;
+# airflow: what the DAGs run, in any Airflow (sandbox, dev or prod): the Airflow connections there pick the account.
+environments: [dev_duckdb, dev_snowflake, airflow]
+default_env: dev_duckdb
+
+defaults:
+  engine: dlt
+  # cartage run adds these with uv (pipelines add dlt[http] for https:// files): no installs, here or in Airflow
+  # snowflake-connector-python <5: 5.x warns on every connect (keep-alive default change, and dlt forwards
+  # private_key_path into connect() - dlt-hub/dlt#4643). Drop the pin once that is fixed upstream.
+  dependencies: ["dlt[snowflake,duckdb,parquet]==1.32.0", "snowflake-connector-python<5"]
+
+# Files Cartage writes while running (file export state, rejected records) go to your home folder, not the repo.
+# The DuckDB file and the exports go there too (connections.yaml).
+artifacts_dir: ~/.cartage/balboa_load
+
+# No state settings: Snowflake and DuckDB keep each pipeline's dlt state (the USGS cursor) themselves, so Airflow
+# workers need nothing. Only the file exports keep state in artifacts_dir; they are not scheduled.
+
+# `cartage generate` writes thin DAGs to orchestrate/dags/cartage that run `cartage run <pipeline> --env airflow`.
+orchestrators:
+  airflow:
+    env: airflow                    # the Airflow variable cartage_env can still override it
+    # Relative to this project, not built from env vars: cartage resolves the whole config on every run, and Airflow workers
+    # don't set DATACOVES__REPO_PATH / DATACOVES__AIRFLOW_DAGS_PATH.
+    dags_dir: ../../orchestrate/dags/cartage
+    task_decorator: datacoves_bash
+    command: uvx --from "cartage" cartage
+    tags: [extract_and_load]
+    # Same default_args and schedule handling as the other balboa DAGs: retries, timeouts, notifications,
+    # and no schedule in My Airflow / the dev environment.
+    default_args_from: orchestrate.utils.datacoves_utils:set_default_args
+    default_args: {owner: Noel Gomez, owner_email: noel@example.com}
+    schedule_from: orchestrate.utils.datacoves_utils:set_schedule
+    task_env:                       # same worker settings as datacoves_utils.uv_env_vars
+      UV_CACHE_DIR: /tmp/uv_cache
+      EXTRACT__NEXT_ITEM_MODE: fifo
+      EXTRACT__MAX_PARALLEL_ITEMS: "1"
+      EXTRACT__WORKERS: "1"
+      NORMALIZE__WORKERS: "1"
+      LOAD__WORKERS: "1"

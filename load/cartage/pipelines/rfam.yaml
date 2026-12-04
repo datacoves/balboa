@@ -1,0 +1,31 @@
+# Three tables from a public MySQL database (EBI's read-only Rfam). family and clan load incrementally: each run reads
+# only the rows whose `updated` is at or after the last value loaded, and merges them on each table's primary key.
+# clan_membership has no `updated` column, so it is reloaded in full every run.
+name: rfam
+source:
+  connection: rfam_db      # .cartage/connections.yaml: secrets.yaml locally, the `rfam` Airflow connection in Airflow
+  with:
+    backend: connectorx    # fastest of dlt's sql_database backends (sqlalchemy, pyarrow, pandas, connectorx)
+  # The tables read (only these are read), and how each loads. merge uses each table's primary key from MySQL
+  # (rfam_acc, clan_acc).
+  tables:
+    - family:
+        incremental:
+          cursor: updated
+        write_disposition: merge
+    - clan:
+        incremental:
+          cursor: updated
+        write_disposition: merge
+    - clan_membership:
+        incremental: false
+        write_disposition: replace
+destination:
+  connection: warehouse
+  dataset_name: rfam
+  after_load:
+    - ref: utils.datacoves_utils:record_row_counts   # rows loaded per table → _dlt_load_counts
+dependencies: ["dlt[sql_database]", "pymysql", "connectorx", "pyarrow"]
+
+schedule:
+  airflow: {schedule: "0 0 1 */12 *"}
