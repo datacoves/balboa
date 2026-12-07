@@ -218,6 +218,8 @@ def _route(a: dict, b: dict) -> list[tuple[float, float]]:
         if hi - lo >= 16:  # enough vertical overlap for a straight line
             y = (lo + hi) / 2
             return [(sx, y), (ex, y)]
+        if by1 >= ay2 or by2 <= ay1:  # diagonal: go across, then turn into b's top or bottom
+            return [(sx, acy), (bcx, acy), (bcx, by1 if by1 >= ay2 else by2)]
         mid = (sx + ex) / 2
         return [(sx, acy), (mid, acy), (mid, bcy), (ex, bcy)]
 
