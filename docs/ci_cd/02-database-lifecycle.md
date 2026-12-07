@@ -6,6 +6,8 @@ Each stage creates, uses and drops its own Snowflake database, all derived from 
 
 ![Database lifecycle: the PR database is created in stage 10, kept while the release is open and dropped after the stage 30 deploy, or in stage 15 if the PR is abandoned. The QA temp database is cloned and built in stage 20 and swapped into QA. The staging database is cloned and built in stage 30 and swapped with production.](../diagrams/cicd-database-lifecycle.png)
 
+<!-- Source: ../diagrams/cicd-database-lifecycle.excalidraw. Edit it in Excalidraw, then re-render the PNG (.claude/skills/excalidraw-diagram/scripts/render_png.py). -->
+
 | Database | Created by | Used for | Dropped by |
 |---|---|---|---|
 | `<DATABASE>_PR_<pr number>` | Stage 10, for each feature PR into a release branch | Building and reviewing a single feature PR | Stage 15 if the PR is abandoned. Otherwise the [PR database cleanup](31-pr-database-cleanup.md) in stage 30, after the release that includes it is deployed, or earlier under the sweep's age limits |

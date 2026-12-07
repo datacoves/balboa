@@ -4,6 +4,10 @@
 
 Feature PR databases (`<DATABASE>_PR_<n>`) are kept after the PR is merged into a release branch, so QA can still query them while the release is validated. Once the release is in production they are no longer needed. Stage 30 removes them in two passes. Both run only after a successful deployment, use `continue-on-error`, and never fail the deployment: anything left behind is retried on the next deployment.
 
+![When a feature PR into a release branch is closed without merging, stage 15 drops its database right away. When it is merged, the database is kept for QA and dropped by the stage 30 PR database cleanup, through the targeted cleanup or the sweep.](../diagrams/cicd-pr-database-cleanup.png)
+
+<!-- Source: ../diagrams/cicd-pr-database-cleanup.excalidraw. Edit it in Excalidraw, then re-render the PNG (.claude/skills/excalidraw-diagram/scripts/render_png.py). -->
+
 Cleanup only happens when stage 30 runs. If there are no production deployments for a while, PR databases accumulate until the next one. If a deployment fails, nothing is cleaned up, so the PR databases stay available for debugging.
 
 ## 1. Targeted cleanup

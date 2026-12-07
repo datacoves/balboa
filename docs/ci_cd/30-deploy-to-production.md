@@ -4,6 +4,10 @@
 
 `30_deploy_changes_to_production.yml` triggers on `push` to `main` when files change in `.github/workflows/**`, `automate/**` or `transform/**`.
 
+![Stage 30: prepare (get the previous production manifest, read the full-refresh marker, set the version), then the blue/green deployment (clone production into _STAGING, build, swap with production, drop the old production database), then restore grants, drop orphaned relations and schemas, publish docs and artifacts, push the version and clean up PR databases.](../diagrams/cicd-deploy-to-production.png)
+
+<!-- Source: ../diagrams/cicd-deploy-to-production.excalidraw. Edit it in Excalidraw, then re-render the PNG (.claude/skills/excalidraw-diagram/scripts/render_png.py). -->
+
 It can also be run manually, for example to redeploy after a failure. A manual run reads the full-refresh marker from the latest commit on `main`, which is usually the version commit of the previous deployment, so it never runs a full refresh. The targeted PR database cleanup finds no PR for that commit and is skipped; only the sweep runs.
 
 > [!WARNING]

@@ -4,6 +4,10 @@
 
 Stage 10 runs when a developer opens or updates a PR from a feature branch into a release branch. It builds the change in an isolated database, enforces governance rules and validates Airflow DAGs, so reviewers only look at code that already works.
 
+![Stage 10: after branch validation, the dbt job creates the PR database, gets the production manifest, clones incremental models, runs a governance build with empty models, generates docs, runs the governance checks, runs dbt build, checks orphaned schemas and grants reviewers access. The Airflow job tests DAG load time and variable usage, runs the custom DAG tests and comments the results. Both jobs report to a status comment on the PR.](../diagrams/cicd-feature-checks.png)
+
+<!-- Source: ../diagrams/cicd-feature-checks.excalidraw. Edit it in Excalidraw, then re-render the PNG (.claude/skills/excalidraw-diagram/scripts/render_png.py). -->
+
 There are two workflows with the same number, one per area of the repository:
 
 | Workflow | Runs when the PR changes | What it checks |

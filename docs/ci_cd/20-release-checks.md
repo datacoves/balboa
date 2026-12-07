@@ -4,6 +4,10 @@
 
 Stage 20 runs on PRs that target `main` and change `transform/`: release branches, and also hotfix and infra branches, which skip the release branch. It builds all the changes in the release together, against a copy of production, so the release is validated as a whole before it is deployed.
 
+![Stage 20: after branch validation, if the QA database was not created today, production is cloned into _QA_TEMP, the release is built there, swapped into _QA and access is granted. If it was created today, the release is built directly in _QA. Either way, QA validates the release in _QA.](../diagrams/cicd-release-checks.png)
+
+<!-- Source: ../diagrams/cicd-release-checks.excalidraw. Edit it in Excalidraw, then re-render the PNG (.claude/skills/excalidraw-diagram/scripts/render_png.py). -->
+
 `20_release_dbt_checks.yml` triggers on `pull_request` into `main` for changes in `transform/**`, on the event types `opened`, `synchronize`, `labeled` and `unlabeled`:
 
 - `reopened` is not one of them, so a PR into `main` that is closed and reopened needs a new push to run stage 20 again.

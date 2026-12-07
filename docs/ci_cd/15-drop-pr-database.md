@@ -4,6 +4,10 @@
 
 Every feature PR into a release branch gets its own database, `<DATABASE>_PR_<pr number>`, created by [stage 10](10-feature-checks.md). Stage 15 removes that database when the PR was **abandoned**.
 
+![When a feature PR into a release branch is closed without merging, stage 15 drops its database right away. When it is merged, the database is kept for QA and dropped by the stage 30 PR database cleanup, through the targeted cleanup or the sweep.](../diagrams/cicd-pr-database-cleanup.png)
+
+<!-- Source: ../diagrams/cicd-pr-database-cleanup.excalidraw. Edit it in Excalidraw, then re-render the PNG (.claude/skills/excalidraw-diagram/scripts/render_png.py). -->
+
 | PR outcome | What happens to `<DATABASE>_PR_<n>` |
 |---|---|
 | Closed **without merging** (abandoned) | Stage 15 drops it immediately |

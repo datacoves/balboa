@@ -8,6 +8,8 @@ Which branches the pipelines accept, which merges are allowed, and how the `vali
 
 ![CI/CD branch flow: a feature branch PR into a release branch runs stage 10, an abandoned feature PR runs stage 15, a release PR into main runs stage 20, and a merge to main runs stage 30. Hotfix and infra branches open PRs directly into main, which also run stage 20.](../diagrams/cicd-branch-flow.png)
 
+<!-- Source: ../diagrams/cicd-branch-flow.excalidraw. Edit it in Excalidraw, then re-render the PNG (.claude/skills/excalidraw-diagram/scripts/render_png.py). -->
+
 | Source branch | Can merge into | Workflows that run on the PR |
 |---|---|---|
 | `feature/*` | `feature/*`, `release/*` | 10, and 15 on close (only when the target is `release/*`) |

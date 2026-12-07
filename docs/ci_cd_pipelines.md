@@ -23,6 +23,8 @@ Workflows that are specific to this demo, such as `12_feature_cartage_checks.yml
 
 ![CI/CD branch flow: a feature branch PR into a release branch runs stage 10, an abandoned feature PR runs stage 15, a release PR into main runs stage 20, and a merge to main runs stage 30. Hotfix and infra branches open PRs directly into main, which also run stage 20.](diagrams/cicd-branch-flow.png)
 
+<!-- Source: diagrams/cicd-branch-flow.excalidraw. Edit it in Excalidraw, then re-render the PNG (.claude/skills/excalidraw-diagram/scripts/render_png.py). -->
+
 ## Documentation map
 
 The files in `ci_cd/` are numbered in reading order. The `0x` files cover the concepts and setup, the stage pages use the number of their workflow (10, 15, 20, 30), and the higher numbers cover cross-stage topics and customization.
