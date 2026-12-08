@@ -2,18 +2,27 @@
 
 > Part of the [CI/CD pipelines](../ci_cd_pipelines.md) documentation.
 
-`30_deploy_changes_to_production.yml` triggers on `push` to `main` when files change in `.github/workflows/**`, `automate/**` or `transform/**`.
+`30_deploy_changes_to_production.yml` triggers on `push` to `main` when files change in `.github/workflows/**`, `automate/**`, `transform/**` or `orchestrate/**`. It has three jobs:
+
+| Job | What it does |
+|---|---|
+| `changes` | Compares the push with the previous commit on `main`. The deployment runs only when `transform/`, `automate/` or `.github/workflows/` changed, so a push that only changes `orchestrate/` skips it. A manual run always deploys |
+| `build` | The deployment, described on this page |
+| `refresh_airflow_development` | Rebuilds the `airflow_development` branch on top of the new `main` (see [`airflow_development_branch.md`](../airflow_development_branch.md)). It runs after `build`, even when the deployment failed or was skipped, because `main` has moved anyway. Its `concurrency` group makes refreshes run one at a time |
 
 ![Stage 30: prepare (get the previous production manifest, read the full-refresh marker, set the version), then the blue/green deployment (clone production into _STAGING, build, swap with production, drop the old production database), then restore grants, drop orphaned relations and schemas, publish docs and artifacts, push the version and clean up PR databases.](../diagrams/cicd-deploy-to-production.png)
 
 <!-- Source: ../diagrams/cicd-deploy-to-production.excalidraw. Edit it in Excalidraw, then re-render the PNG (.claude/skills/excalidraw-diagram/scripts/render_png.py). -->
 
-It can also be run manually, for example to redeploy after a failure. A manual run reads the full-refresh marker from the latest commit on `main`, which is usually the version commit of the previous deployment, so it never runs a full refresh. The targeted PR database cleanup finds no PR for that commit and is skipped; only the sweep runs.
+It can also be run manually, for example to redeploy after a failure. A manual run works on the latest commit on `main`, and what that commit is decides what the run does:
+
+- **After a failed deployment**, the version commit was never pushed (step 11), so the latest commit is still the merge commit that failed. The manual run reads its `[deploy:full-refresh]` marker again, so a deployment that was meant to be a full refresh is retried as one, and the targeted PR database cleanup finds the release PR for that commit and runs.
+- **After a successful deployment**, the latest commit is the version commit. It has no marker, so the run is never a full refresh, and the targeted cleanup finds no PR for it and is skipped; only the sweep runs.
 
 > [!WARNING]
 > The workflow has no `concurrency` group, so two merges into `main` in quick succession start two deployments in parallel. They compete for the same staging database, and the second one usually fails with `Green database ... already exists`. They can also compute the same version number. Wait for a deployment to finish before merging the next PR into `main`.
 
-The job runs in the `datacoves/ci-basic-dbt-snowflake` image with `DATACOVES__MAIN__DATABASE` set to the production database.
+The `build` job runs in the `datacoves/ci-basic-dbt-snowflake` image with `DATACOVES__MAIN__DATABASE` set to the production database.
 
 | # | Step | What it does |
 |---|---|---|
@@ -44,7 +53,7 @@ Fix the cause and run the workflow manually to redeploy and upload the artifacts
 
 ## Blue/green deployment
 
-`dbt-coves blue-green` builds the new version of production next to the current one, and swaps them only when everything succeeded:
+`dbt-coves blue-green` builds the new version of production next to the current one, and swaps them only when everything succeeded. The steps below describe dbt-coves 1.12.4 and later. Earlier versions clone the schemas with their grants and copy the database grants, but not the future and inherited grants, ownership or managed access settings, so check the dbt-coves version in your CI image:
 
 1. Creates a staging database (by default `<DATABASE>_STAGING`) and zero-copy clones every production schema into it, with its tables and grants, so the models that did not change are already there. It also copies the database's future and inherited grants, so they apply to the objects dbt creates.
 2. Runs `dbt build` against the staging database. With `--defer`, only modified models and their descendants are built.
@@ -52,7 +61,7 @@ Fix the cause and run the workflow manually to redeploy and upload the artifacts
 4. Swaps staging and production with `ALTER DATABASE ... SWAP WITH ...`.
 5. Drops the previous production database, which now has the staging name.
 
-If any model or test fails, the swap never happens and the blue/green run leaves production untouched (the demo's dynamic table refresh, described above, runs before it and is not covered). The failed staging database is left in place for debugging, unless `--drop-staging-db-on-failure` is used.
+If any model or test fails, the swap never happens and the blue/green run leaves production untouched (the demo's dynamic table refresh, described above, runs before it and is not covered). The failed staging database is left in place for debugging, unless `--drop-staging-db-on-failure` is used. `DATACOVES__DROP_DB_ON_FAIL` does not apply here: it only controls the PR database in stage 10.
 
 > [!WARNING]
 > While a failed staging database exists, the next `dbt-coves blue-green` run stops with an error because the staging database already exists. Drop it before re-running the deployment, or add `--drop-staging-db-at-start` or `--drop-staging-db-on-failure` to the command.

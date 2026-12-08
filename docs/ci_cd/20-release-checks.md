@@ -13,6 +13,7 @@ Stage 20 runs on PRs that target `main` and change `transform/`: release branche
 - `reopened` is not one of them, so a PR into `main` that is closed and reopened needs a new push to run stage 20 again.
 - A PR into `main` that changes nothing under `transform/`, such as an infra PR that only edits a workflow, does not trigger it, so that PR gets no branch validation either.
 - The workflow can also be run manually (`workflow_dispatch`), but a manual run has no PR, so the branch validation fails and the dbt job is skipped. Push a commit to the PR instead.
+- A new push, or adding the `full-refresh` label, cancels the build still running for the same PR. Other label changes start a run that doesn't build, in a `concurrency` group of its own, so they never cancel a build.
 
 | Job | What it does | Runs when |
 |---|---|---|

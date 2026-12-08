@@ -104,7 +104,8 @@ jobs:
         run: |
           if [ "${{ github.event.action }}" = "synchronize" ]; then
             if git cat-file -e "${PUSH_BEFORE}^{commit}" 2>/dev/null; then
-              messages=$(git log --format=%B "${PUSH_BEFORE}..${PUSH_AFTER}")
+              # --first-parent skips commits brought in by merging main or another branch
+              messages=$(git log --first-parent --format=%B "${PUSH_BEFORE}..${PUSH_AFTER}")
             else
               # After a force-push the previous head is not in the clone: check the new head only
               messages=$(git log -1 --format=%B "${PUSH_AFTER}")

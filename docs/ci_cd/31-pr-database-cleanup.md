@@ -69,7 +69,7 @@ Rule 1 is evaluated first because a release PR can be abandoned and reopened. Ru
 | `PR_MAX_IDLE_DAYS` | `15` | Older databases are kept only if someone queried them in this many days |
 | `PR_HARD_MAX_AGE_DAYS` | `45` | Databases older than this are dropped even if they are in use |
 
-The age limits only apply to rule 4. Age is counted from the database's creation date in Snowflake, that is, the first stage 10 run of the PR, not from the merge. For example, a feature PR that was open for 20 days is already past the 15-day limit when it is merged. If its release has no PR to `main` yet, the database is dropped on the next deployment unless someone queried it recently.
+The age limits only apply to rule 4. Age is counted from the database's creation date in Snowflake, that is, the first stage 10 run of the PR or its last [`[fresh-db]`](10-feature-checks.md#start-over-with-a-fresh-pr-database) rebuild, not from the merge. For example, a feature PR that was open for 20 days is already past the 15-day limit when it is merged. If its release has no PR to `main` yet, the database is dropped on the next deployment unless someone queried it recently.
 
 If a database's age cannot be determined, it is kept. An invalid value in any of the settings aborts the sweep without dropping anything.
 
@@ -86,6 +86,6 @@ env:
 
 See [Sweep](#2-sweep) for the full decision rules.
 
-If QA does not need the feature PR databases during the release, you can drop them as soon as the PR is closed, merged or not. Remove the `if:` condition of the `drop-pr-db-on-close` job in [stage 15](15-drop-pr-database.md), so it runs on every closed PR.
+If QA does not need the feature PR databases during the release, you can drop them as soon as the PR is closed, merged or not. Remove the `if:` condition of the `drop-pr-db-on-close` job in [stage 15](15-drop-pr-database.md), so it runs on every closed PR into a release branch.
 
 To drop a single PR database right away, run stage 15 manually with the PR number. See [Stage 15: Drop PR database](15-drop-pr-database.md).

@@ -6,7 +6,7 @@ Variables, secrets and CI images that every stage needs.
 
 ## Required configuration
 
-All stages connect to Snowflake through `automate/dbt/profiles.yml`, which reads its values from environment variables. Add them under **Settings › Secrets and variables › Actions** as repository variables and secrets. The workflows read them with `${{ vars.NAME }}` and `${{ secrets.NAME }}`.
+All dbt jobs connect to Snowflake through `automate/dbt/profiles.yml`, which reads its values from environment variables. Add them under **Settings › Secrets and variables › Actions** as repository variables and secrets. The workflows read them with `${{ vars.NAME }}` and `${{ secrets.NAME }}`.
 
 | Name | Type | Description |
 |---|---|---|
@@ -21,7 +21,12 @@ All stages connect to Snowflake through `automate/dbt/profiles.yml`, which reads
 
 The production manifest used for Slim CI is read from, and written to, a Snowflake internal stage by the `get_last_artifacts` and `upload_artifacts` macros (default `RAW.DBT_ARTIFACTS.ARTIFACTS`).
 
-The CI service user must also be able to use the `transformer_dbt` role. Stage 10 creates each PR database with it (the role is hardcoded in `transform/macros/tooling/create_database.sql`) and then transfers ownership to the role in `DATACOVES__MAIN__ROLE`. If your account uses a different role to create databases, change it in that macro.
+The CI service user must also be able to use the `transformer_dbt` role. Two macros switch to it:
+
+- Stage 10 creates each PR database with it (hardcoded in `transform/macros/tooling/create_database.sql`) and then transfers ownership to the role in `DATACOVES__MAIN__ROLE`.
+- Stage 30 uploads the dbt artifacts with it: `upload_artifacts` (`transform/macros/tooling/ci-cd/upload_artifacts.sql`) defaults its `run_as_role` argument to `transformer_dbt`.
+
+If your account uses a different role, change it in `create_database.sql`, and change the default of `run_as_role` or pass it in the stage 30 *Upload dbt artifacts* step.
 
 The role in `DATACOVES__MAIN__ROLE` also needs `IMPORTED PRIVILEGES` on the `SNOWFLAKE` database, so the [PR database cleanup](31-pr-database-cleanup.md#2-sweep) in stage 30 can read `SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY`:
 
@@ -29,7 +34,7 @@ The role in `DATACOVES__MAIN__ROLE` also needs `IMPORTED PRIVILEGES` on the `SNO
 GRANT IMPORTED PRIVILEGES ON DATABASE SNOWFLAKE TO ROLE <ci_role>;
 ```
 
-Without it, the sweep cannot list query activity, logs a warning and drops nothing. The deployment still succeeds.
+Without it, the `show_pr_databases` macro fails, because it reads the PR databases and their query activity in the same call. The sweep then cannot list any PR database, logs a warning and drops nothing. The deployment still succeeds.
 
 Stage 30 also reads `DATACOVES__API_ENDPOINT`, `DATACOVES__API_TOKEN`, `DATACOVES__ACCOUNT_ID`, `DATACOVES__PROJECT_SLUG`, `DATACOVES__ENVIRONMENT_SLUG`, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. They are only used by demo steps (pushing artifacts to the Datacoves dbt API and uploading them to S3 for DataHub), so you don't need them if you remove those steps.
 

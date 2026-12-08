@@ -88,10 +88,6 @@ jobs:
       DATACOVES__PROJECT_SLUG: ${{ vars.DATACOVES__PROJECT_SLUG }}
       DATACOVES__ENVIRONMENT_SLUG: ${{ vars.DATACOVES__ENVIRONMENT_SLUG }}
 
-      # This is used by datacoves to drop the staging database for blue/green
-      # deployments, most likely you don't want to set this, we use it for demos
-      DATACOVES__DROP_DB_ON_FAIL:  ${{ vars.DATACOVES__DROP_DB_ON_FAIL }}
-
     steps:
       - name: Checkout branch
         uses: actions/checkout@v5
@@ -214,10 +210,6 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           branch: ${{ github.ref_name }}
           tags: true
-
-      - name: Drop staging db on Failure
-        if: always() && (steps.run-blue-green.outcome == 'failure')
-        run: "dbt --no-write-json run-operation drop_staging_db --args 'db_name: ${{env.DATACOVES__STAGING__DATABASE}}'"  # yamllint disable-line rule:line-length
 
   # Rebuild airflow_development on the new main: drop branches merged into main
   # (or deleted), and re-merge the rest. See docs/airflow_development_branch.md.

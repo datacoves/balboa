@@ -6,7 +6,7 @@ Not every team needs release branches and a QA stage. To let feature branches go
 
 1. **`automate/git/branch_validator.py`**: allow `feature` to merge into `main`, for example `"feature": ("main",)`. `main` is already in `VALID_TARGET_PREFIXES`.
 
-2. **Stage 10**: change the `branches:` filter of both `10_feature_*` workflows from `'release/**/*'` to `main`.
+2. **Stage 10**: change the `branches:` filter of both `10_feature_*` workflows from `'release/**/*'` to `main`. In this repository, do the same in the demo's `12_feature_cartage_checks.yml`.
 
 3. **Stage 20**: remove `20_release_dbt_checks.yml`, or narrow its trigger, so PRs into `main` are not built twice.
 

@@ -48,7 +48,7 @@ To run it:
 
    Other ways to start a run:
    - **Re-run from the Actions tab:** doesn't work. A re-run is another attempt of the same run, for the same event, so it doesn't see a label added after that event.
-   - **Run workflow (manual run):** doesn't work. A manual run has no PR number, so it cannot find the PR database.
+   - **Run workflow (manual run):** doesn't work. A manual run has no PR, so the branch validation fails and the dbt job is skipped.
    - **Push a `[fresh-db]` commit:** works too, and also removes anything else left in the PR database. Stage 10 drops it, creates it again and clones the incremental models from production before rebuilding them with `--full-refresh`. See [Start over with a fresh PR database](10-feature-checks.md#start-over-with-a-fresh-pr-database).
    - **Close and reopen the PR:** works, but takes longer. Closing the PR runs [stage 15](15-drop-pr-database.md), which drops the PR database. On reopen, stage 10 creates it again, clones the incremental models from production and then rebuilds them with `--full-refresh`.
 

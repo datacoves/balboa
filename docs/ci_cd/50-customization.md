@@ -28,7 +28,7 @@ To use different prefixes, for example `fb/`, `rb/` and `hf/` instead of `featur
    VALID_TARGET_PREFIXES = ("fb", "rb", "main")
    ```
 
-2. **Workflow triggers**: the `branches:` filter of stages 10 and 15, for example `- 'rb/**/*'` instead of `- 'release/**/*'`.
+2. **Workflow triggers**: the `branches:` filter of stages 10 and 15, for example `- 'rb/**/*'` instead of `- 'release/**/*'`. In this repository, the demo's `12_feature_cartage_checks.yml` uses the same filter, so change it too.
 
 3. **PR database cleanup scripts** used by [stage 30](31-pr-database-cleanup.md):
    - `automate/git/get_feature_pr_ids.py`: the `release/` check of the deployed branch and the `feature/` filter of the PRs merged into it.
@@ -58,7 +58,7 @@ Each workflow only runs when certain folders change. If your repository uses a d
 | 10 dbt | `paths: - transform/**/*` |
 | 10 Airflow | `paths: - orchestrate/**/*` |
 | 20 | `paths: - transform/**/*` |
-| 30 | `paths: - .github/workflows/**/*`, `automate/**/*`, `transform/**/*` |
+| 30 | `paths: - .github/workflows/**/*`, `automate/**/*`, `transform/**/*`, `orchestrate/**/*`. The `changes` job then skips the deployment when only `orchestrate/` changed |
 
 A push that changes no files in those paths, such as an empty commit to `main`, does not trigger the workflow. See [Trigger CI/CD without code changes](https://docs.datacoves.com/docs/how-tos/dataops/trigger-cicd-workflow).
 

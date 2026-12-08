@@ -17,7 +17,7 @@ There are two workflows with the same number, one per area of the repository:
 
 Both workflows:
 
-- Trigger on `pull_request` into `release/**/*`. They can also be run manually (`workflow_dispatch`), but a manual run has no PR number, so the dbt job cannot find the PR database. Push a commit to the PR instead.
+- Trigger on `pull_request` into `release/**/*`. They can also be run manually (`workflow_dispatch`), but a manual run has no PR, so the branch validation fails and the dbt and Airflow jobs are skipped. Push a commit to the PR instead.
 - Use a `concurrency` group per PR with `cancel-in-progress: true`, so a new push cancels the run that is still in progress for the same PR.
 - Start with the [branch validation](01-branching-and-validation.md#branch-validation) job. If it fails, the dbt or Airflow job is skipped.
 - End with a status job that posts (and updates) a comment on the PR summarizing each job's result.
@@ -66,9 +66,9 @@ git push
 
 Step 5 then drops `<DATABASE>_PR_<n>` before creating it again, step 7 clones the incremental models from production again, and the rest of the run builds into the empty database. The marker is case-insensitive.
 
-The step only reads the commits of the push that started the run (from `github.event.before` to the PR head), so the marker fires once: later pushes reuse the new database even though the commit is still in the PR. Some details:
+The step only reads the commits of the push that started the run (from `github.event.before` to the PR head), so the marker fires once: later pushes reuse the new database even though the commit is still in the PR. It follows only the branch's own line of commits (`git log --first-parent`), so a `[fresh-db]` commit brought in by merging `main` or another branch is ignored. Some details:
 
-- **Force-push:** the previous head is no longer in the clone, so only the new head commit is checked. Put the marker in the last commit.
+- **Force-push:** the previous head is usually no longer in the clone, and then only the new head commit is checked. Put the marker in the last commit.
 - **Cancelled run:** a new push cancels the run in progress (see the `concurrency` group above). If that happens before step 5 of the `[fresh-db]` run, the marker is not seen by the next run. Push another `[fresh-db]` commit.
 - **Re-run from the Actions tab:** a re-run repeats the same push, so it drops the database again.
 - **Opened or reopened PR:** the marker is ignored, because the database is new anyway (stage 15 drops it when the PR is closed without merging).

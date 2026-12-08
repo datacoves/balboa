@@ -49,7 +49,7 @@ If you only need a few relationship tests to compare tables from the same run, a
 
 If you still want to use it, change the selection in:
 
-- **Stage 10:** the slim-mode commands of step 8 (governance build with empty models) and step 11 (`dbt build`).
+- **Stage 10:** the slim-mode commands of step 8 (governance build with empty models) and step 11 (`dbt build`), and the `dbt clone` commands of step 7. Otherwise the incremental models and snapshots that the wider selection adds are built from scratch instead of being cloned from production.
 - **Stage 20:** the slim-mode command of step 6 (`dbt build`).
 - **Stage 30:** the *Run blue / green deployment with defer* step. Replace `--defer` with the selector:
 

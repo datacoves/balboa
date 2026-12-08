@@ -12,12 +12,14 @@ Which branches the pipelines accept, which merges are allowed, and how the `vali
 
 | Source branch | Can merge into | Workflows that run on the PR |
 |---|---|---|
-| `feature/*` | `feature/*`, `release/*` | 10, and 15 on close (only when the target is `release/*`) |
+| `feature/*` | `feature/*`, `release/*` | 10, and 15 on close. Both only run when the target is `release/*`: a PR into another `feature/*` branch runs no checks |
 | `release/*` | `main` | 20 |
 | `hotfix/*` | `main` | 20 |
 | `infra/*` | `main` | 20 |
 
 Stages 10 and 20 only run when the PR changes the folders in their `paths` filter (`transform/` for dbt, `orchestrate/` for Airflow). A PR that changes nothing in those folders, such as an infra PR that only edits a workflow, runs no checks.
+
+The validator only checks the prefix, so `feature-x` passes as a feature branch. The workflow triggers do expect a slash, though: stages 10 and 15 filter on `release/**/*`, so a PR into a branch named `release-1` passes validation but runs no checks. Use the `<prefix>/<name>` form shown in the table.
 
 The prefixes are defined in `automate/git/branch_validator.py`. See [Change branch prefixes](50-customization.md#change-branch-prefixes).
 
