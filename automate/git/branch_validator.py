@@ -8,6 +8,8 @@ Validates:
 2. Merge direction rules (feature->release, release->main, hotfix->main,
    infra->main)
 3. Source branch is up to date with main (no commits behind)
+4. infra branches don't change dbt (transform/) or Airflow (orchestrate/) code,
+   which must go through a feature and release branch
 
 Required environment variables (set in the GitHub Actions workflow):
   SOURCE_BRANCH      - The source (head) branch of the PR
@@ -39,6 +41,9 @@ SORTED_PREFIXES = sorted(BRANCH_RULES.keys(), key=len, reverse=True)
 
 VALID_SOURCE_PREFIXES = tuple(SORTED_PREFIXES)
 VALID_TARGET_PREFIXES = ("feature", "release", "main")
+
+# Folders an infra branch may not change: dbt and Airflow changes go feature -> release -> main
+INFRA_BLOCKED_PATHS = ("transform/", "orchestrate/")
 
 
 def _get_branch_prefix(branch):
@@ -103,6 +108,57 @@ def check_branch_up_to_date(source_branch, github_token, repository):
         )
 
 
+def get_changed_files(source_branch, github_token, repository):
+    """Return the paths the source branch changes compared with main."""
+    url = f"https://api.github.com/repos/{repository}/compare/main...{source_branch}"
+    headers = {
+        "Authorization": f"token {github_token}",
+        "Accept": "application/vnd.github.v3+json",
+    }
+
+    files = []
+    page = 1
+    while True:
+        try:
+            response = requests.get(
+                url, headers=headers, params={"per_page": 100, "page": page}
+            )
+            response.raise_for_status()
+            data = response.json()
+        except requests.exceptions.RequestException as e:
+            raise ValidationError(f"❌ Failed to list changed files via GitHub API: {e}")
+        except ValueError as e:
+            raise ValidationError(f"❌ Failed to parse GitHub API response: {e}")
+
+        page_files = data.get("files", [])
+        for f in page_files:
+            files.append(f["filename"])
+            # A renamed file also changes its old path
+            if f.get("previous_filename"):
+                files.append(f["previous_filename"])
+        if len(page_files) < 100:
+            return files
+        page += 1
+
+
+def validate_infra_paths(source_branch, github_token, repository):
+    """Fail an infra branch that changes dbt or Airflow code."""
+    if _get_branch_prefix(source_branch) != "infra":
+        return
+
+    changed = get_changed_files(source_branch, github_token, repository)
+    blocked = sorted(
+        {path for path in changed if path.startswith(INFRA_BLOCKED_PATHS)}
+    )
+    if blocked:
+        listed = "\n".join(f"  - {path}" for path in blocked)
+        raise ValidationError(
+            f"❌ infra branches can't change {', '.join(INFRA_BLOCKED_PATHS)}. "
+            f"Use a feature branch and a release branch for these files:\n{listed}"
+        )
+    print(f"✅ The {source_branch} doesn't change {', '.join(INFRA_BLOCKED_PATHS)}.")
+
+
 def main():
     """
     Validates branch naming and merge direction rules.
@@ -158,6 +214,9 @@ def main():
 
     # Check if source branch is up to date with main
     check_branch_up_to_date(source_branch, github_token, repository)
+
+    # infra branches may not change dbt or Airflow code
+    validate_infra_paths(source_branch, github_token, repository)
 
     print("✅ Branch validated!")
 
