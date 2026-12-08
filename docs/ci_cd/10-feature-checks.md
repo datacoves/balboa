@@ -38,7 +38,7 @@ Steps run in order and the job stops at the first failure. "Always" in the last 
 | 2 | Set secure directory | Marks the workspace as a safe git directory inside the container | Always |
 | 3 | List of files changed | Prints `git diff --name-status` against the target branch, for the log | Always |
 | 4 | Install dbt packages | `dbt deps` | Always |
-| 5 | Create PR database | `dbt run-operation create_database` creates `<DATABASE>_PR_<n>` if it does not exist yet. Later pushes to the same PR reuse it. The macro creates the database with the `transformer_dbt` role, hardcoded in `transform/macros/tooling/create_database.sql`, and then transfers ownership to the CI role (see [Configuration](03-configuration.md#required-configuration)) | Always |
+| 5 | Create PR database | `dbt run-operation create_database` creates `<DATABASE>_PR_<n>` if it does not exist yet. Later pushes to the same PR reuse it, unless a pushed commit message contains `[fresh-db]`: then the step drops the database first, so it is created again from scratch (see [Start over with a fresh PR database](#start-over-with-a-fresh-pr-database)). The macro creates the database with the `transformer_dbt` role, hardcoded in `transform/macros/tooling/create_database.sql`, and then transfers ownership to the CI role (see [Configuration](03-configuration.md#required-configuration)) | Always |
 | 6 | Get prod manifest | `automate/dbt/get_artifacts.sh` runs the `get_last_artifacts` macro to download the production `manifest.json` and `catalog.json` from a Snowflake stage into `logs/`. Sets the outputs `manifest_found` and `catalog_found` | Always |
 | 7 | Clone incremental models | `dbt clone` of incremental models and snapshots that are downstream of the change and already exist in production (`state:modified+,config.materialized:incremental,state:old`), so they keep their history instead of being rebuilt from scratch | Manifest found |
 | 8 | Governance build with empty models | `dbt build --empty` creates every affected model with no rows. This is enough to compile the SQL and run hooks, and it fails fast before spending warehouse time. Uses `--defer --state logs --select state:modified+` when the manifest exists, or the whole project when it does not | Always |
@@ -54,6 +54,26 @@ The workflow also contains steps that are specific to this demo project, such as
 ### Slim CI and the production manifest
 
 Steps 7, 8, 11 and 12 rely on the production `manifest.json` that [stage 30](30-deploy-to-production.md) uploads after every deployment, and step 9 uses the production `catalog.json`. With it, dbt builds only what changed and its downstream models, and **defers** every unchanged upstream reference to the production database. Without it (for example, on the very first run), the job falls back to building the whole project.
+
+### Start over with a fresh PR database
+
+The PR database persists across pushes, so it can collect leftovers: tables of models you renamed or deleted, schemas from an earlier version of the change, or incremental models built from a different starting point. To rebuild it from scratch, push a commit whose message contains `[fresh-db]`. If you have nothing else to change, push an empty commit from the terminal of your Datacoves environment:
+
+```bash
+git commit --allow-empty -m "Rebuild the PR database [fresh-db]"
+git push
+```
+
+Step 5 then drops `<DATABASE>_PR_<n>` before creating it again, step 7 clones the incremental models from production again, and the rest of the run builds into the empty database. The marker is case-insensitive.
+
+The step only reads the commits of the push that started the run (from `github.event.before` to the PR head), so the marker fires once: later pushes reuse the new database even though the commit is still in the PR. Some details:
+
+- **Force-push:** the previous head is no longer in the clone, so only the new head commit is checked. Put the marker in the last commit.
+- **Cancelled run:** a new push cancels the run in progress (see the `concurrency` group above). If that happens before step 5 of the `[fresh-db]` run, the marker is not seen by the next run. Push another `[fresh-db]` commit.
+- **Re-run from the Actions tab:** a re-run repeats the same push, so it drops the database again.
+- **Opened or reopened PR:** the marker is ignored, because the database is new anyway (stage 15 drops it when the PR is closed without merging).
+
+You can also start over by closing and reopening the PR, which takes longer.
 
 ## Airflow checks
 

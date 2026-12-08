@@ -19,11 +19,12 @@ Instead of adding the `full-refresh` label to a PR, developers write markers in 
 |---|---|
 | `[full-refresh]` | Full-refresh build of the whole selection, like the [`full-refresh` label](40-full-refresh.md) |
 | `[full-refresh: model_a, model_b]` | Full refresh of only the listed models. The script skips the models that do not exist in production yet, because they are built from scratch anyway |
-| `[fresh-db]` | Drops and recreates the PR database before building (stage 10 only). The script reads this marker only from the commits pushed since the previous run, so it fires once instead of on every push |
+
+Stage 10 already reads one marker, `[fresh-db]`, which drops and recreates the PR database (see [Start over with a fresh PR database](10-feature-checks.md#start-over-with-a-fresh-pr-database)). Its step only reads the commits of the current push, so you can follow the same pattern for the markers above.
 
 Each workflow needs a script that parses the markers from the commits and sets them as step outputs, so the `--full-refresh` steps can be gated on them:
 
-- **Stage 10** parses them from the commits of the feature PR and applies the full or targeted refresh, and `[fresh-db]`, to the PR database.
+- **Stage 10** parses them from the commits of the feature PR and applies the full or targeted refresh to the PR database.
 - **Stage 20** parses them from the commits of the PR into `main` and applies the same full or targeted refresh to the QA build.
 - **Stage 30** reads them from every commit since the last deployment tag. It refreshes the targeted models and excludes them from the rest of the blue/green build. Do the targeted refresh in the staging database that the blue/green deployment builds, not in production: refreshing production before the blue/green run changes it before the swap, so it is no longer a zero-downtime deployment, and a failed blue/green run leaves production half updated.
 
