@@ -1,3 +1,5 @@
+# With personal_loans.yaml, the Cartage version of the loans_data.py dlt script (one pipeline per file).
+# Both load RAW.LOANS, with different columns, so each drops and recreates the tables on every run.
 name: zip_coordinates
 source:
   connection: datacoves_samples
@@ -15,4 +17,6 @@ destination:
 dependencies: ["dlt[http]"]   # reads https:// files
 
 schedule:
-  airflow: {schedule: "0 0 1 */12 *"}
+  airflow:
+    schedule: "0 0 1 */12 *"
+    task_env: {CARTAGE_FULL_REFRESH: "true"}   # runs with --full-refresh (templates/airflow/dag.py.j2)

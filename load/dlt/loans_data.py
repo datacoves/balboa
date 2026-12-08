@@ -46,15 +46,10 @@ if __name__ == "__main__":
         dataset_name="loans"
     )
 
-    # zip_coordinates is also loaded by load/cartage/pipelines/zip_coordinates.yaml, which
-    # adds NOT NULL _dlt_id/_dlt_load_id columns that this DataFrame load doesn't fill.
-    # Drop and recreate the table so it always matches this load.
-    load_info = pipeline.run(
-        loans_data().with_resources("zip_coordinates"), refresh="drop_resources"
-    )
-    print(load_info)
-
-    load_info = pipeline.run(loans_data().with_resources("personal_loans"))
+    # The Cartage pipelines personal_loans.yaml and zip_coordinates.yaml load the same tables
+    # with NOT NULL _dlt_id/_dlt_load_id columns that this DataFrame load doesn't fill.
+    # Drop and recreate both tables so they always match this load; Cartage does the same.
+    load_info = pipeline.run(loans_data(), refresh="drop_resources")
     print(load_info)
 
     # Apply PII tags to sensitive columns

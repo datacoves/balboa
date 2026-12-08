@@ -39,9 +39,8 @@ cartage --install-completion
 | ------------------------- | ------------------------ | -------------------------------------------------------------------- |
 | `us_population_documents` | (new)                    | CSV → Python transforms → JSON and XML files                         |
 | `us_population`           | `us_population.py`       | a CSV over HTTP → `us_population`                                    |
-| `personal_loans`          | `loans_data.py`          | a CSV → `loans`; PII tags and change tracking after the load         |
-| `zip_coordinates`         | `loans_data.py`          | a CSV → `loans`; change tracking after the load                      |
-| `country_populations`     | `country_populations.py` | a CSV → `raw`                                                        |
+| `personal_loans`          | `loans_data.py`          | a CSV → `loans`; PII tags and change tracking after the load; drops and recreates the table on every run (`--full-refresh`), because `loans_data.py` still loads it too |
+| `zip_coordinates`         | `loans_data.py`          | a CSV → `loans`; change tracking after the load; `--full-refresh` on every run, like `personal_loans` |
 | `country_geo`             | `country_geo.py`         | GeoJSON flattened to one row per country                             |
 | `usgs_earthquake`         | `usgs_earthquake.py`     | an API, merged on `id`; continues from the last event it loaded      |
 | `rfam`                    | (new)                    | three tables from a public MySQL database: two incremental on `updated` and merged on their primary keys, one replaced each run |
