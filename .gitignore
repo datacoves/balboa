@@ -17,6 +17,8 @@ venv/
 env/
 
 scripts/
+# Claude skills keep their helper scripts in scripts/
+!.claude/skills/*/scripts/
 
 # VS Code
 .vscode/
