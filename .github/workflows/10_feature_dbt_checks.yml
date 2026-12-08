@@ -95,8 +95,27 @@ jobs:
       - name: Install dbt packages
         run: "dbt deps"
 
+      # A commit message with [fresh-db] drops the PR database so it is created again
+      # from scratch. Only the commits in this push are checked, so the drop happens once.
       - name: Create PR database
-        run: dbt --no-write-json run-operation create_database
+        env:
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "${{ github.event.action }}" = "synchronize" ]; then
+            if git cat-file -e "${PUSH_BEFORE}^{commit}" 2>/dev/null; then
+              # --first-parent skips commits brought in by merging main or another branch
+              messages=$(git log --first-parent --format=%B "${PUSH_BEFORE}..${PUSH_AFTER}")
+            else
+              # After a force-push the previous head is not in the clone: check the new head only
+              messages=$(git log -1 --format=%B "${PUSH_AFTER}")
+            fi
+            if printf '%s\n' "$messages" | grep -qiF '[fresh-db]'; then
+              echo "Found [fresh-db] in the pushed commits. Dropping ${DATACOVES__MAIN__DATABASE}."
+              dbt --no-write-json run-operation drop_recreate_db --args "{db_name: ${DATACOVES__MAIN__DATABASE}, recreate: False}"
+            fi
+          fi
+          dbt --no-write-json run-operation create_database
 
       - name: Get prod manifest
         id: prod_manifest
