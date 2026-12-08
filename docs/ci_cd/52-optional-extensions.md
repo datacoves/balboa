@@ -7,7 +7,7 @@ If your team needs more than the default pipelines, these are some ways to exten
 | Extension | Stages it changes |
 |---|---|
 | [Commit markers instead of labels](#commit-markers-instead-of-labels) | 10, 20 and 30 |
-| [Wider selection with @state:modified](#wider-selection-with-statemodified) | 10, 20 and 30 |
+| [Wider selection with @state:modified (not recommended)](#wider-selection-with-statemodified-not-recommended) | 10, 20 and 30 |
 | [Enforce a branch name format](#enforce-a-branch-name-format) | Branch validation (10 and 20) |
 | [Block dbt changes from infra branches](#block-dbt-changes-from-infra-branches) | 20 |
 
@@ -36,11 +36,18 @@ Whether the markers reach stage 30 depends on how PRs are merged:
   - With **Pull request title and description**, they survive only if they are also in the PR description. Have developers copy them there, or have stage 10 or 20 append them to the description.
   - With **Pull request title**, they are lost.
 
-## Wider selection with @state:modified
+## Wider selection with @state:modified (not recommended)
 
-Select `@state:modified` instead of `state:modified+`. The `@` operator builds the changed models, their descendants, **and every ancestor of those descendants**. Relationship tests then compare tables that were built in the same run, instead of comparing a freshly built child against an older production parent. The cost is a larger build.
+> [!WARNING]
+> We don't recommend this extension. The build size no longer follows the size of the change: a PR that changes a few dozen models can build hundreds, in every stage, including the production deployment. Keep `state:modified+` unless you have measured the build size on your own project and accept it.
 
-Change the selection in:
+Select `@state:modified` instead of `state:modified+`. The `@` operator builds the changed models, their descendants, **and every ancestor of those descendants**. Relationship tests then compare tables that were built in the same run, instead of comparing a freshly built child against an older production parent.
+
+The ancestors are what make it expensive. Changing a widely used model, such as a staging model or a shared dimension, selects every mart downstream of it, and then every parent of those marts, even when the change doesn't touch them. In a layered project that can be most of the project. Every stage pays for it: longer CI runs and more warehouse time on each push, and a production deployment that rebuilds models that didn't change.
+
+If you only need a few relationship tests to compare tables from the same run, add those parents to the selection explicitly instead (for example `state:modified+ my_parent_model`).
+
+If you still want to use it, change the selection in:
 
 - **Stage 10:** the slim-mode commands of step 8 (governance build with empty models) and step 11 (`dbt build`).
 - **Stage 20:** the slim-mode command of step 6 (`dbt build`).
