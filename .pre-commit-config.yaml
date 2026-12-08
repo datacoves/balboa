@@ -14,7 +14,7 @@ repos:
       - id: check-model-has-all-columns
   - repo: https://github.com/sqlfluff/sqlfluff
     # this is the version of sqlfluff, needs to be updated when using a new sqlfluff version (pip show sqlfluff)
-    rev: 3.1.1
+    rev: 4.3.0
     hooks:
       - id: sqlfluff-lint
         language: python
@@ -23,9 +23,9 @@ repos:
         #   dbt-snowflake needs to match the version in transform tab of Datacoves (pip show dbt-snowflake)
         additional_dependencies:
           [
-            "sqlfluff-templater-dbt==3.1.1",
-            "dbt-core==1.10.15",
-            "dbt-snowflake==1.10.3",
+            "sqlfluff-templater-dbt==4.3.0",
+            "dbt-core==1.12.6",
+            "dbt-snowflake==1.12.4",
           ]
         args: [--config, transform/.sqlfluff]
 
