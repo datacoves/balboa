@@ -33,7 +33,7 @@ def daily_loan_run():
         # Extact and load
         sync_airbyte = AirbyteTriggerSyncOperator(
             task_id="country_populations_datacoves_snowflake",
-            connection_id="ac02ea96-58a1-4061-be67-78900bb5aaf6",
+            connection_id="db382b47-a8ea-4a09-a9df-dacd9f9a093b",
             airbyte_conn_id="airbyte_connection",
         )
 
