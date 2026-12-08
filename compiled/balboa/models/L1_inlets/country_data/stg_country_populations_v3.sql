@@ -1,7 +1,7 @@
 with raw_source as (
 
     select *
-    from RAW.RAW.COUNTRY_POPULATIONS
+    from RAW.AIRBYTE__COUNTRY_POPULATIONS.AIRBYTE__COUNTRY_POPULATIONS
 
 ),
 
@@ -10,9 +10,9 @@ final as (
     select
         year,
         year - 1 as prior_year,
-        "COUNTRY_NAME" as country_name,
+        "COUNTRY NAME" as country_name,
         value,
-        "COUNTRY_CODE" as country_code
+        "COUNTRY CODE" as country_code
 
     from raw_source
 
