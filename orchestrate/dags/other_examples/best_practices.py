@@ -59,9 +59,15 @@ is_development = (not datacoves_utils.is_team_airflow())
         # It is a good practice to define the owner of the DAG and enable notifications
         "owner": "Datacoves",
         "email": "noel@example.com",
-        "email_on_failure": datacoves_utils.is_team_airflow(),
-        "email_on_retry": None,
-        "on_failure_callback": datacoves_utils.handle_error,
+        # A formatted failure email after the last try (see datacoves_utils.failure_email),
+        # instead of Airflow's built-in email_on_failure. Team Airflow only.
+        "email_on_failure": False,
+        "email_on_retry": False,
+        "on_failure_callback": (
+            [datacoves_utils.handle_error, datacoves_utils.failure_email("noel@example.com")]
+            if datacoves_utils.is_team_airflow()
+            else datacoves_utils.handle_error
+        ),
     },
 
     # maximum number of concurrent DAG runs
