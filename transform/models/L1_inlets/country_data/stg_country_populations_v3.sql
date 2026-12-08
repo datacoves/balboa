@@ -10,9 +10,9 @@ final as (
     select
         year,
         year - 1 as prior_year,
-        "COUNTRY_NAME" as country_name,
+        "COUNTRY NAME" as country_name,
         value,
-        "COUNTRY_CODE" as country_code
+        "COUNTRY CODE" as country_code
 
     from raw_source
 
