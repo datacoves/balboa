@@ -4,7 +4,7 @@
 
 Each stage creates, uses and drops its own Snowflake database, all derived from the base database name in `DATACOVES__MAIN__DATABASE`. Below, `<DATABASE>` is that base name.
 
-![Database lifecycle: the PR database is created in stage 10, kept while the release is open and dropped after the stage 30 deploy, or in stage 15 if the PR is abandoned. The QA temp database is cloned and built in stage 20 and swapped into QA. The staging database is cloned and built in stage 30 and swapped with production.](../diagrams/cicd-database-lifecycle.png)
+![Where each stage builds: stage 10 creates and builds <DATABASE>_PR_<n>, deferring unchanged models to production. Stage 15 drops it if the PR is abandoned; otherwise the stage 30 cleanup drops it after the release deploys. Stage 20 clones production into <DATABASE>_QA_TEMP, builds the release and swaps it into <DATABASE>_QA, then drops the previous QA. Stage 30 clones production into <DATABASE>_STAGING, builds it and swaps it with <DATABASE>, then drops the previous production.](../diagrams/cicd-database-lifecycle.png)
 
 <!-- Source: ../diagrams/cicd-database-lifecycle.excalidraw. Edit it in Excalidraw, then re-render the PNG (.claude/skills/excalidraw-diagram/scripts/render_png.py). -->
 
