@@ -34,6 +34,10 @@ def {{ dag_function }}():
             "--project-dir", shlex.quote(PROJECT_DIR),
             "run", {{ run_target | py }},
             "--env", '"$CARTAGE_RUN_ENV"',
+{% if task_env.get('CARTAGE_FULL_REFRESH') == 'true' %}
+            # task_env CARTAGE_FULL_REFRESH: drop and recreate the pipeline's tables on every run
+            "--full-refresh",
+{% endif %}
         ]
         return " ".join(command)
 
