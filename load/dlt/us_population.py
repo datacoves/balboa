@@ -38,8 +38,9 @@ if __name__ == "__main__":
         dataset_name="us_population"
     )
 
-    load_info = pipeline.run([
-            us_population_source()
-        ])
+    # load/cartage/pipelines/us_population.yaml loads the same table with NOT NULL _dlt_id/_dlt_load_id
+    # columns that this DataFrame load doesn't fill. Drop and recreate the table so it always matches this load;
+    # Cartage does the same.
+    load_info = pipeline.run(us_population_source(), refresh="drop_resources")
 
     print(load_info)

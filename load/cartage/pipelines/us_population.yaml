@@ -1,3 +1,5 @@
+# The Cartage version of the us_population.py dlt script. Both load RAW.US_POPULATION, with different columns,
+# so each drops and recreates the table on every run.
 name: us_population
 source:
   connection: github
@@ -13,4 +15,6 @@ destination:
 dependencies: ["dlt[http]"]   # reads https:// files
 
 schedule:
-  airflow: {schedule: "0 0 1 */12 *"}
+  airflow:
+    schedule: "0 0 1 */12 *"
+    task_env: {CARTAGE_FULL_REFRESH: "true"}   # runs with --full-refresh (templates/airflow/dag.py.j2)
