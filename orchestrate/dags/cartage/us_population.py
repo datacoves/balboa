@@ -26,6 +26,7 @@ def us_population():
             'EXTRACT__WORKERS': '1',
             'NORMALIZE__WORKERS': '1',
             'LOAD__WORKERS': '1',
+            'CARTAGE_FULL_REFRESH': 'true',
             'CARTAGE_AIRFLOW__MAIN_LOAD_KEYPAIR__EXTRA__ACCOUNT': "{{ conn.get('main_load_keypair').extra_dejson['account'] or '' }}",
             'CARTAGE_AIRFLOW__MAIN_LOAD_KEYPAIR__EXTRA__DATABASE': "{{ conn.get('main_load_keypair').extra_dejson['database'] or '' }}",
             'CARTAGE_AIRFLOW__MAIN_LOAD_KEYPAIR__EXTRA__PRIVATE_KEY_CONTENT': "{{ conn.get('main_load_keypair').extra_dejson['private_key_content'] or '' }}",
@@ -43,6 +44,8 @@ def us_population():
             "--project-dir", shlex.quote(PROJECT_DIR),
             "run", 'pipelines/us_population.yaml',
             "--env", '"$CARTAGE_RUN_ENV"',
+            # task_env CARTAGE_FULL_REFRESH: drop and recreate the pipeline's tables on every run
+            "--full-refresh",
         ]
         return " ".join(command)
 

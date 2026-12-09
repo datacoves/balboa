@@ -38,7 +38,7 @@ cartage --install-completion
 | Pipeline                  | Replaces                 | What it shows                                                        |
 | ------------------------- | ------------------------ | -------------------------------------------------------------------- |
 | `us_population_documents` | (new)                    | CSV → Python transforms → JSON and XML files                         |
-| `us_population`           | `us_population.py`       | a CSV over HTTP → `us_population`                                    |
+| `us_population`           | `us_population.py`       | a CSV over HTTP → `us_population`; `--full-refresh` on every run, because `us_population.py` still loads it too |
 | `personal_loans`          | `loans_data.py`          | a CSV → `loans`; PII tags and change tracking after the load; drops and recreates the table on every run (`--full-refresh`), because `loans_data.py` still loads it too |
 | `zip_coordinates`         | `loans_data.py`          | a CSV → `loans`; change tracking after the load; `--full-refresh` on every run, like `personal_loans` |
 | `country_geo`             | `country_geo.py`         | GeoJSON flattened to one row per country                             |
@@ -139,10 +139,13 @@ Airflow pointing at a dev Snowflake tests exactly the DAGs that are later promot
 The `airflow` references only resolve inside the generated DAGs; locally, `cartage` stops with a hint. The JSON and XML
 connections are the same in every environment. The PII-tag and change-tracking hooks only run on Snowflake.
 
-The pipelines write the same Snowflake tables as the `load/dlt` scripts. `loans_data.py` loads DataFrames, which
-leaves out dlt's `_dlt_load_id` column, so the first Cartage run into `loans.personal_loans` or
-`loans.zip_coordinates` fails until the table is recreated: run it once with `--full-refresh` (this drops and reloads
-the table). After that, load those tables with Cartage only; the dlt script's next load would leave the column empty.
+The pipelines write the same Snowflake tables as the `load/dlt` scripts. `loans_data.py` and `us_population.py` load
+DataFrames, which leave out dlt's NOT NULL `_dlt_id` and `_dlt_load_id` columns, so a load into a table the other tool
+created fails. The tables both tools load (`loans.personal_loans`, `loans.zip_coordinates`,
+`us_population.us_population`) are dropped and recreated on every run by both: the dlt scripts with
+`refresh="drop_resources"`, the Cartage DAGs with `--full-refresh`. Run those pipelines locally with `--full-refresh`
+too. `country_geo` and `usgs_earthquake` load rows rather than DataFrames in both tools, so they share their tables
+without it; `usgs_earthquake` must not be refreshed, because it merges and continues from the last event loaded.
 
 ## Layout
 
