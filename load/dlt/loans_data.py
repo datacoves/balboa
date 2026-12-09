@@ -46,7 +46,10 @@ if __name__ == "__main__":
         dataset_name="loans"
     )
 
-    load_info = pipeline.run(loans_data())
+    # The Cartage pipelines personal_loans.yaml and zip_coordinates.yaml load the same tables
+    # with NOT NULL _dlt_id/_dlt_load_id columns that this DataFrame load doesn't fill.
+    # Drop and recreate both tables so they always match this load; Cartage does the same.
+    load_info = pipeline.run(loans_data(), refresh="drop_resources")
     print(load_info)
 
     # Apply PII tags to sensitive columns

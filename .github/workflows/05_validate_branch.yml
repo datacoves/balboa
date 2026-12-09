@@ -1,0 +1,34 @@
+name: "05: 🚦 Validate Branch"
+
+# Runs the branch rules on every pull request, whatever files it changes.
+# The dbt, Airflow and Cartage workflows only run when their folders change,
+# so without this a PR that skips them (e.g. infra -> main) is never validated.
+on:  # yamllint disable-line rule:truthy
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    branches:
+      - main
+      - 'release/**/*'
+      - 'feature/**/*'
+
+concurrency:
+  group: validate-branch-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-branch:
+    runs-on: ubuntu-latest
+    name: Validate branch rules
+
+    env:
+      SOURCE_BRANCH: ${{ github.head_ref }}
+      TARGET_BRANCH: ${{ github.base_ref }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GITHUB_REPOSITORY: ${{ github.repository }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Validate current branch
+        run: automate/git/branch_validator.py

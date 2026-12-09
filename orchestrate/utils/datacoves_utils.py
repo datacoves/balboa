@@ -155,6 +155,55 @@ def handle_error(context):
     """)
 
 ############################################
+# Failure Email
+############################################
+
+FAILURE_EMAIL_SUBJECT = "[Airflow {{ env_slug }}] {{ dag.dag_id }}.{{ ti.task_id }} failed"
+
+FAILURE_EMAIL_HTML = """
+<div style="font-family: Arial, sans-serif; font-size: 14px; color: #1f2937; max-width: 640px;">
+  <h2 style="color: #b91c1c; margin: 0 0 12px;">&#10060; Task failed: {{ ti.task_id }}</h2>
+  <table style="border-collapse: collapse; width: 100%;">
+    <tr><td style="padding: 4px 12px 4px 0; color: #6b7280;">DAG</td><td><b>{{ dag.dag_id }}</b></td></tr>
+    <tr><td style="padding: 4px 12px 4px 0; color: #6b7280;">Task</td><td>{{ ti.task_id }}</td></tr>
+    <tr><td style="padding: 4px 12px 4px 0; color: #6b7280;">Environment</td><td>{{ env_slug }}</td></tr>
+    <tr><td style="padding: 4px 12px 4px 0; color: #6b7280;">Run</td><td>{{ dag_run.run_id }}</td></tr>
+    <tr><td style="padding: 4px 12px 4px 0; color: #6b7280;">Run date</td><td>{{ dag_run.logical_date or dag_run.run_after }}</td></tr>
+    <tr><td style="padding: 4px 12px 4px 0; color: #6b7280;">Try</td><td>{{ ti.try_number }} of {{ ti.max_tries + 1 }}</td></tr>
+    <tr><td style="padding: 4px 12px 4px 0; color: #6b7280;">Owner</td><td>{{ task.owner }}</td></tr>
+  </table>
+  <h3 style="margin: 16px 0 6px;">Error</h3>
+  <pre style="background: #f3f4f6; padding: 10px; white-space: pre-wrap; font-size: 12px;">{{ exception | string | e }}</pre>
+  <p style="margin: 16px 0;">
+    <a href="{{ ti.log_url }}"
+       style="background: #2563eb; color: #ffffff; padding: 8px 14px; text-decoration: none; border-radius: 4px;">
+      Open task log
+    </a>
+  </p>
+  <p style="color: #6b7280; font-size: 12px;">The log has the full error. For dbt tasks, look for the model that failed.</p>
+</div>
+"""
+
+def failure_email(to):
+    """
+    Returns an on_failure_callback that sends a formatted failure email through the
+    environment's SMTP integration. set_default_args adds it for the DAG owner; a DAG
+    that doesn't use set_default_args can add it itself, instead of email_on_failure:
+
+        on_failure_callback=[handle_error, failure_email("me@example.com")]
+    """
+    from airflow.providers.smtp.notifications.smtp import SmtpNotifier
+    from airflow.sdk.configuration import conf
+
+    env_slug = os.getenv("DATACOVES__ENVIRONMENT_SLUG", "")
+    return SmtpNotifier(
+        to=to,
+        from_email=conf.get("email", "from_email", fallback=None),
+        subject=FAILURE_EMAIL_SUBJECT.replace("{{ env_slug }}", env_slug),
+        html_content=FAILURE_EMAIL_HTML.replace("{{ env_slug }}", env_slug),
+    )
+
+############################################
 # Default Args
 ############################################
 
@@ -176,12 +225,18 @@ def set_default_args(owner = None, owner_email = None):
         # Defines how long a task can take before it is marked as failed
         'execution_timeout': timedelta(hours = 2),
 
-        # It is a good practice to define the owner of the DAG and enable notifications
+        # It is a good practice to define the owner of the DAG and enable notifications.
+        # In Team Airflow, failure_email sends the owner a formatted email after the last try fails.
+        # It replaces Airflow's built-in email, so email_on_failure stays off to avoid a second one.
         "owner": owner,
         "email": owner_email,
-        "email_on_failure": is_team_airflow(),
-        "email_on_retry": None,
-        "on_failure_callback": handle_error,
+        "email_on_failure": False,
+        "email_on_retry": False,
+        "on_failure_callback": (
+            [handle_error, failure_email(owner_email)]
+            if is_team_airflow() and owner_email
+            else handle_error
+        ),
     }
 
     return default_args

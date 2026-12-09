@@ -14,10 +14,10 @@ templater = dbt
 # You can expand to additional rules over time as your team matures.
 #
 # IMPORTANT: Use "rules" (not "include_rules") to specify which rules to run.
-# The "include_rules" setting is broken in SQLFluff 3.x.
+# The "include_rules" setting was broken in SQLFluff 3.x.
 #
-# SQLFluff 3.1.1 Core Rules (31 rules) + 2 extras:
-# =================================================
+# SQLFluff Core Rules + 2 extras:
+# ===============================
 #
 # Aliasing (AL) - How you name things:
 #   AL02: Use "as" keyword: "id as user_id" not "id user_id"
@@ -82,7 +82,7 @@ templater = dbt
 #   RF05: Allows special chars in identifiers (source systems need this)
 #   ST06: Column ordering rules (too opinionated)
 
-# Core rules for SQLFluff 3.1.1 plus recommended extras (LT04, LT09)
+# SQLFluff core rules plus recommended extras (LT04, LT09)
 # Use indentation for multiline (not backslashes, which break parsing)
 rules =
     AL02, AL03, AL04, AL05, AL06, AL08, AL09,
@@ -115,7 +115,7 @@ ignore_templated_areas = true
 # Allow "implicit" indents, where indentation is driven by query structure
 # (e.g. line breaks after keywords) rather than only by explicit brackets.
 # This matches common formatting styles in dbt/Snowflake projects.
-allow_implicit_indents = true
+implicit_indents = allow
 
 # Aliasing configuration
 # The default is "consistent" which auto-detects from the file.

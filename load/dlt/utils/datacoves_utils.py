@@ -18,13 +18,22 @@ def apply_pii_tag(pipeline, table: str, columns: list[str]):
         pipeline: A dlt pipeline instance with a Snowflake destination.
         table: Table name containing the columns to tag.
         columns: List of column names to apply the PII tag to.
+
+    The tag exists only on the enterprise (PII) account, set up by Snowcap's --pii
+    config. Where the loading role can't see it, the tag is skipped with a warning.
     """
+    from dlt.destinations.exceptions import DatabaseUndefinedRelation
+
     with pipeline.sql_client() as client:
-        for col in columns:
-            client.execute_sql(
-                f"ALTER TABLE {pipeline.dataset_name}.{table} "
-                f"ALTER COLUMN {col} SET TAG GOVERNANCE.TAGS.PII = 'true'"
-            )
+        try:
+            for col in columns:
+                client.execute_sql(
+                    f"ALTER TABLE {pipeline.dataset_name}.{table} "
+                    f"ALTER COLUMN {col} SET TAG GOVERNANCE.TAGS.PII = 'true'"
+                )
+        except DatabaseUndefinedRelation as e:
+            print(f"WARNING: PII tag not applied to {table}, GOVERNANCE.TAGS.PII is not available: {e}")
+            return
     print(f"PII tag applied to {table}: {', '.join(columns)}")
 
 

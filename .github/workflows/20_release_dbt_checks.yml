@@ -11,9 +11,11 @@ on:  # yamllint disable-line rule:truthy
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
-# This cancels a run if another change is pushed to the same branch
+# A new build cancels the build still running for the same PR. Runs that don't build
+# (any label change other than adding full-refresh) get a group of their own, so an
+# unrelated label never cancels a build.
 concurrency:
-  group: transform-${{ github.ref }}
+  group: transform-${{ github.ref }}-${{ (github.event.action != 'unlabeled' && (github.event.action != 'labeled' || github.event.label.name == 'full-refresh')) && 'build' || github.run_id }}  # yamllint disable-line rule:line-length
   cancel-in-progress: true
 
 jobs:
