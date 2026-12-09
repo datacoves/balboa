@@ -94,6 +94,9 @@ The dlt MCP server should ONLY be used for dlt-specific technical operations (dl
 ### When Working with dbt
 
 - **Always cd to `$DATACOVES__DBT_HOME`** before running dbt commands
+- **Use the default profiles file, `~/.dbt/profiles.yml`.** Never pass `--profiles-dir automate/dbt` or set
+  `DBT_PROFILES_DIR` to `automate/dbt`: that `profiles.yml` is for CI and reads env vars this environment doesn't set,
+  so dbt fails with it
 - Access dbt llms.txt: https://docs.getdbt.com/llms.txt (preferred)
 - Reference official dbt docs: https://docs.getdbt.com/docs/introduction
 - Use dbt v1.9.0+ features (dbt materialization, access modifiers, etc.)
