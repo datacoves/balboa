@@ -1,6 +1,7 @@
 
 import configparser
 import os
+import tomllib
 from snowflake.snowpark import Session
 from snowflake.snowpark.context import get_active_session
 
@@ -33,8 +34,7 @@ def getSession():
 
         # Debug: Check if file exists and can be read
         if not os.path.exists(filename):
-            print(f"Config file not found at: {filename}")
-            raise FileNotFoundError(f"Config file not found at: {filename}")
+            return getSnowflakeConnectionSession()
 
         parser.read(filename)
         section = "connections"
@@ -62,3 +62,28 @@ def getSession():
         }
 
         return Session.builder.configs(pars).create()
+
+
+def getSnowflakeConnectionSession():
+    """Session from ~/.snowflake/connections.toml, which Datacoves generates.
+
+    Uses SNOWFLAKE_CONNECTION, else default_connection_name in ~/.snowflake/config.toml, else "dev".
+    """
+    snowflake_dir = os.path.join(os.path.expanduser('~'), ".snowflake")
+    connections_file = os.path.join(snowflake_dir, "connections.toml")
+    if not os.path.exists(connections_file):
+        raise FileNotFoundError(f"No ~/.streamlit/config or {connections_file} found")
+
+    name = os.environ.get("SNOWFLAKE_CONNECTION")
+    config_file = os.path.join(snowflake_dir, "config.toml")
+    if not name and os.path.exists(config_file):
+        with open(config_file, "rb") as f:
+            name = tomllib.load(f).get("default_connection_name")
+    with open(connections_file, "rb") as f:
+        pars = dict(tomllib.load(f)[name or "dev"])
+
+    key_path = pars.pop("private_key_path", None) or pars.pop("private_key_file", None)
+    if key_path:
+        pars["private_key"] = get_rsa_key(key_path)
+
+    return Session.builder.configs(pars).create()
