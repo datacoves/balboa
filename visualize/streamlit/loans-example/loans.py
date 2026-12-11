@@ -9,7 +9,7 @@ st.set_page_config(
     layout="wide",
 )
 
-alt.themes.enable("dark")
+alt.theme.enable("dark")
 
 
 @st.cache_resource
@@ -40,11 +40,11 @@ def loan_charts():
 
     with col1:
         st.subheader("Standard Table")
-        st.altair_chart(make_chart(get_loan_data("standard")), use_container_width=True)
+        st.altair_chart(make_chart(get_loan_data("standard")), width="stretch")
 
     with col2:
         st.subheader("Dynamic Table")
-        st.altair_chart(make_chart(get_loan_data("dynamic")), use_container_width=True)
+        st.altair_chart(make_chart(get_loan_data("dynamic")), width="stretch")
 
 
 loan_charts()

@@ -53,7 +53,8 @@
    - Snowcap: Infrastructure-as-code for Snowflake objects and access control (RBAC)
 
 6. **Visualize** (`/visualize`)
-   - **Streamlit**: Data apps and dashboards in `visualize/streamlit/`
+   - **dbt Charts**: YAML dashboards ("boards") in `visualize/dbt_charts/charts/`. This is what "dbt chart" means
+   - **Streamlit**: Data apps in `visualize/streamlit/`
 
 7. **Automate** (`/automate`)
    - dbt artifact management
@@ -225,8 +226,33 @@ The dlt MCP server should ONLY be used for dlt-specific technical operations (dl
   Add an `{env}` level (`${secret:<name>.{env}.<field>}`) only when credentials differ per environment.
   Secrets are single values, not mappings: reference `username` and `password` separately
 - Test with `cartage validate`, `cartage plan <name>`, then `cartage run <name> --env dev_duckdb` (local DuckDB, no Snowflake)
-- To schedule, add `schedule: {airflow: {schedule: "..."}}` and run `cartage generate` (writes `orchestrate/dags/cartage/`);
-  `cartage generate --check` fails if the DAGs are stale
+- **Every pipeline gets a schedule and a generated DAG**, in the same change that adds the pipeline. Add
+  `schedule: {airflow: {schedule: "0 0 1 */12 *"}}` (once a year: this is a demo project, so every pipeline uses
+  that schedule however often its source changes), then run `cartage generate`, which writes `orchestrate/dags/cartage/<name>.py`. Commit the DAG
+  with the pipeline and never edit it by hand. `cartage generate --check` fails if the DAGs are stale
+- Inline query params with comma-separated values (e.g. Open-Meteo `daily:`) must be one quoted single-line string:
+  a folded `>-` scalar adds spaces and the API rejects it
+
+### When Working with dbt Charts
+
+- **"dbt chart", "dbt Charts" or "dct" means a dbt Charts board, not Streamlit.** Docs: https://dbtcharts.com
+- The project is `visualize/dbt_charts/`: `dbt_charts.yml` (points at `../../transform`, source `balboa`) and one board per
+  file in `charts/<board>.yml`. Never create a second project, `dbt_charts.yml` or `charts/` folder (e.g. in `transform/`)
+- Copy the layout of an existing board (`charts/vendor_activity.yml`). Query dbt models with `{{ ref('<model>') }}` and
+  `source: balboa`. Build the L1→L3 models first; boards read L3 marts
+- Run the CLI from `visualize/dbt_charts/` with `uvx --from "dbt-charts[snowflake]" dct` (`dct validate`, `dct --help`)
+  - Validate every change with `dct validate`. Common rejections: KPIs take `label:`, not `title:`; tables set
+    column names with `style.columns.<col>.label`, not `field_labels`
+  - To check the look, `dct render <board> --format png --output <scratchpad path>`; without `--output` it writes
+    a `renders/` folder into the repo
+  - Don't start `dct serve` yourself: the user runs `./start_dbt_charts.sh` (port 8501), which hot-reloads boards
+- Each board is served at its file name. The live URL is the Datacoves custom app:
+  `https://custom-app-<env>.<cluster>.datacoves.com/<board>` (e.g. `https://custom-app-uah631.east-us-a.datacoves.com/vendor_activity`);
+  give the user that URL, not the internal IP. If a new board is missing from the index page, hard-refresh the browser
+- Boards are a fixed-width frame scaled to the screen, and `cols` never reflow. For phone-friendly boards, set a
+  narrow root `width:` (~440) and stack charts in `rows`, with at most two KPIs per row. Put legends below the chart
+  (`style.legend: {position: {edge: bottom}, columns: 2}`) and keep KPI and table column labels short so they don't wrap.
+  There is no desktop/mobile switch: one board has one layout, so a phone-friendly board is a narrow column on desktop
 
 ### When Working with Streamlit
 
