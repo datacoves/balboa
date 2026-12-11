@@ -29,3 +29,5 @@ def dbt_dag():
 
 
 dag = dbt_dag()
+
+# qa-6.1 DCV-4061 GitHub App sync test (temporary, will be reverted)
